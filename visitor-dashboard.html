@@ -11,7 +11,7 @@
 <body class="v-body">
 
   <header class="v-header">
-    <a href="admin-dashboard.html" class="nav-btn left">← 대쉬보드</a>
+    <a href="admin-dashboard.html" id="admin-link" class="nav-btn left">← 대쉬보드</a>
     <h1 class="v-title">방문자수</h1>
     <button id="logout-btn" class="nav-btn right">로그아웃</button>
   </header>
@@ -115,6 +115,14 @@
 
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="js/config.js"></script>
+  <script>
+    // readonly 파라미터 유지
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('readonly') === 'true') {
+      const adminLink = document.getElementById('admin-link');
+      if (adminLink) adminLink.href = 'admin-dashboard.html?readonly=true';
+    }
+  </script>
   <script src="js/visitor-dashboard.js"></script>
 </body>
 </html>

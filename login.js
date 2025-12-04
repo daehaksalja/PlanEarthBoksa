@@ -20,7 +20,12 @@ document.getElementById('login-form').addEventListener('submit', async (e) => {
     }
 
   // 로그인 성공 시 방문자수 대시보드로 이동
-  window.location.href = "visitor-dashboard.html";
+  // 읽기 전용 계정 체크
+  if (email === 'wilee1999@naver.com') {
+    window.location.href = "visitor-dashboard.html?readonly=true";
+  } else {
+    window.location.href = "visitor-dashboard.html";
+  }
   } catch (err) {
     alert('로그인 처리 중 오류가 발생했습니다.');
   }

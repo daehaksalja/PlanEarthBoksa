@@ -51,6 +51,35 @@ if (window.__ADMIN_INIT__) {
     return true;
   }
 
+  // 읽기 전용 모드 체크 및 적용
+  const isReadOnly = new URLSearchParams(window.location.search).get('readonly') === 'true';
+  
+  function applyReadOnlyMode() {
+    if (!isReadOnly) return;
+    // 모든 위험 버튼 클릭 차단 (디자인 유지)
+    const dangerSelectors = '#save-order, #add-work-btn, .del-work, #sheet-save, #btn-thumb, #btn-gallery, .drag';
+    document.querySelectorAll(dangerSelectors).forEach(btn => {
+      btn.style.pointerEvents = 'none';
+      btn.style.opacity = '0.5';
+      btn.style.cursor = 'not-allowed';
+    });
+    // 드롭존도 비활성화
+    document.querySelectorAll('.dropzone').forEach(zone => {
+      zone.style.pointerEvents = 'none';
+      zone.style.opacity = '0.5';
+    });
+  }
+
+  if (isReadOnly) {
+    // 초기 적용
+    document.addEventListener('DOMContentLoaded', applyReadOnlyMode);
+    // 동적 요소 감지 (목록 로드 후 생성되는 버튼들)
+    const observer = new MutationObserver(applyReadOnlyMode);
+    document.addEventListener('DOMContentLoaded', () => {
+      observer.observe(document.body, { childList: true, subtree: true });
+    });
+  }
+
   // 로딩 오버레이
   function showLoading(){ const o = $('#loading-overlay'); if(!o) return; o.style.display='flex'; void o.offsetHeight; o.classList.add('active'); }
   function hideLoading(){ const o = $('#loading-overlay'); if(!o) return; o.classList.remove('active'); setTimeout(()=>{ o.style.display='none'; }, 380); }
