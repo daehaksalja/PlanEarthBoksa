@@ -56,17 +56,22 @@ if (window.__ADMIN_INIT__) {
   
   function applyReadOnlyMode() {
     if (!isReadOnly) return;
-    // 모든 위험 버튼 클릭 차단 (디자인 유지)
-    const dangerSelectors = '#save-order, #add-work-btn, .del-work, #sheet-save, #btn-thumb, #btn-gallery, .drag';
+    // 저장/삭제/업로드 버튼만 차단 (보기/순서변경은 허용)
+    const dangerSelectors = '#save-order, #add-work-btn, .del-work, #sheet-save, #btn-thumb, #btn-gallery, .g-del';
     document.querySelectorAll(dangerSelectors).forEach(btn => {
       btn.style.pointerEvents = 'none';
       btn.style.opacity = '0.5';
       btn.style.cursor = 'not-allowed';
     });
-    // 드롭존도 비활성화
+    // 드롭존 비활성화 (업로드 방지)
     document.querySelectorAll('.dropzone').forEach(zone => {
       zone.style.pointerEvents = 'none';
       zone.style.opacity = '0.5';
+    });
+    // 입력 필드 읽기 전용
+    document.querySelectorAll('#f-title, #f-subtitle, #f-since, #f-thumb, #f-gallery').forEach(input => {
+      input.disabled = true;
+      input.style.opacity = '0.7';
     });
   }
 
