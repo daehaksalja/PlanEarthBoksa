@@ -6,7 +6,7 @@ if (window.__ADMIN_INIT__) {
   window.__ADMIN_INIT__ = true;
 
   // ===== Supabase 초기화 =====
-  const supabase = window.supabase.createClient(
+  const adminSupabase = window.supabase.createClient(
     'https://feprvneoartflrnmefxz.supabase.co',
     'sb_publishable_LW3f112nFPSSUUNvrXl19A__y73y2DE'
   );
@@ -46,7 +46,7 @@ if (window.__ADMIN_INIT__) {
 
   // 로그인 체크
   async function checkAuth(){
-    const { data:{ user }, error } = await supabase.auth.getUser();
+    const { data:{ user }, error } = await adminSupabase.auth.getUser();
     if (error || !user) { location.href='login.html'; return false; }
     return true;
   }
@@ -125,7 +125,7 @@ if (window.__ADMIN_INIT__) {
    * ========================= */
   async function loadWorks(){
     const list = $('#works-list'); list.innerHTML = '';
-    const { data, error } = await supabase.from('works').select('*').order('works_order_index',{ascending:true});
+    const { data, error } = await adminSupabase.from('works').select('*').order('works_order_index',{ascending:true});
     if(error){ console.error(error); return toast('불러오기 실패','error'); }
 
     (data||[]).forEach((it,i)=>{
@@ -208,8 +208,8 @@ if (window.__ADMIN_INIT__) {
     const entry = PENDING_DELETES.get(id); if(!entry) return;
     try{
       await r2Delete({ urls: entry.delUrls });
-      const { error: e1 } = await supabase.from('images').delete().eq('work_id', id); if(e1) throw e1;
-      const { error: e2 } = await supabase.from('works').delete().eq('id', id); if(e2) throw e2;
+      const { error: e1 } = await adminSupabase.from('images').delete().eq('work_id', id); if(e1) throw e1;
+      const { error: e2 } = await adminSupabase.from('works').delete().eq('id', id); if(e2) throw e2;
       // ✅ 실제 삭제가 끝난 시점에만 배포 훅
       queueDeploy('work deleted');
     }catch(err){ console.warn('최종 삭제 실패(무시)', err); }
@@ -242,8 +242,8 @@ if (window.__ADMIN_INIT__) {
     // 원본 데이터 확보
     let workRow, imgsRows;
     try {
-      const wq = await supabase.from('works').select('*').eq('id', id).single(); workRow = wq.data;
-      const iq = await supabase.from('images').select('*').eq('work_id', id); imgsRows = iq.data || [];
+      const wq = await adminSupabase.from('works').select('*').eq('id', id).single(); workRow = wq.data;
+      const iq = await adminSupabase.from('images').select('*').eq('work_id', id); imgsRows = iq.data || [];
     } catch(err){ return Swal.fire({ icon:'error', title:'삭제 실패', text:'데이터 조회 오류' }); }
 
     // 즉시 목록에서 제거 (시각적)
@@ -274,7 +274,7 @@ if (window.__ADMIN_INIT__) {
     const updates = rows
       .filter(r=>!r.dataset.deleting)
       .map((row,i)=>({ id:Number(row.dataset.id), idx:i+1 }));
-    const { error } = await supabase.rpc('reorder_works', { arr: updates });
+    const { error } = await adminSupabase.rpc('reorder_works', { arr: updates });
     if(error) throw error;
   }
   document.getElementById('save-order').addEventListener('click', async ()=>{
@@ -293,7 +293,7 @@ if (window.__ADMIN_INIT__) {
 
   // 로그아웃
   $('#logout-btn').addEventListener('click', async ()=>{
-    await supabase.auth.signOut(); location.href='login.html';
+    await adminSupabase.auth.signOut(); location.href='login.html';
   });
 
   // init
@@ -436,13 +436,13 @@ if (window.__ADMIN_INIT__) {
 
   // 편집 로드
   async function loadWorkIntoForm(id){
-    const { data: work, error: wErr } = await supabase.from('works').select('*').eq('id', id).single();
+    const { data: work, error: wErr } = await adminSupabase.from('works').select('*').eq('id', id).single();
     if(wErr||!work){ console.error(wErr); return toast('불러오기 실패','error'); }
 
     $S('#f-title').value=work.title||''; $S('#f-subtitle').value=work.subtitle||''; $S('#f-since').value=work.since||'';
     if(work.image_url){ const img=$S('#thumb-preview'); img.src=work.image_url; img.style.display='block'; thumbFile=null; }
 
-    const { data: imgs, error: iErr } = await supabase
+    const { data: imgs, error: iErr } = await adminSupabase
       .from('images').select('*').eq('work_id', id).order('images_order_index',{ascending:true});
     if(iErr){ console.error(iErr); return; }
 
@@ -475,13 +475,13 @@ if (window.__ADMIN_INIT__) {
 
       // works 생성/수정
       if(SHEET_MODE==='create'){
-        const { data:maxRows } = await supabase.from('works').select('works_order_index').order('works_order_index',{ascending:false}).limit(1);
+        const { data:maxRows } = await adminSupabase.from('works').select('works_order_index').order('works_order_index',{ascending:false}).limit(1);
         let maxIndex = (Array.isArray(maxRows)&&maxRows.length&&typeof maxRows[0].works_order_index==='number') ? maxRows[0].works_order_index : 0;
-        const { data, error } = await supabase.from('works').insert([{ title, subtitle, since, works_order_index: maxIndex+1 }]).select('id').single();
+        const { data, error } = await adminSupabase.from('works').insert([{ title, subtitle, since, works_order_index: maxIndex+1 }]).select('id').single();
         if(error) throw error;
         workId = data.id; SHEET_MODE='edit'; CURRENT_ID=workId; createdWorkId = workId;
       }else{
-        const { error } = await supabase.from('works').update({ title, subtitle, since }).eq('id', workId);
+        const { error } = await adminSupabase.from('works').update({ title, subtitle, since }).eq('id', workId);
         if(error) throw error;
       }
 
@@ -489,7 +489,7 @@ if (window.__ADMIN_INIT__) {
 
       // 대표 이미지 (기존 정리)
       let oldCoverUrl=null;
-      if(SHEET_MODE==='edit'){ const { data:old } = await supabase.from('works').select('image_url').eq('id', workId).single(); oldCoverUrl=old?.image_url||null; }
+      if(SHEET_MODE==='edit'){ const { data:old } = await adminSupabase.from('works').select('image_url').eq('id', workId).single(); oldCoverUrl=old?.image_url||null; }
       if(thumbFile){
         const coverUrl = await uploadToR2(thumbFile, { workId, slug, kind:'cover' });
         const oldBase = oldCoverUrl ? oldCoverUrl.split('?')[0] : null;
@@ -498,7 +498,7 @@ if (window.__ADMIN_INIT__) {
         if(oldBase && oldBase === newBase){
           finalUrl = `${coverUrl}?v=${Date.now()}`;
         }
-        const { error } = await supabase.from('works').update({ image_url: finalUrl }).eq('id', workId);
+        const { error } = await adminSupabase.from('works').update({ image_url: finalUrl }).eq('id', workId);
         if(error) throw error;
         if(oldBase && oldBase !== newBase){
           await r2Delete({ urls:[oldCoverUrl] });
@@ -507,20 +507,20 @@ if (window.__ADMIN_INIT__) {
       }
 
       // 갤러리: 삭제된 것 정리
-      const { data: dbImgs } = await supabase.from('images').select('id,image_url').eq('work_id', workId);
+      const { data: dbImgs } = await adminSupabase.from('images').select('id,image_url').eq('work_id', workId);
       const keepIds = new Set(galleryItems.filter(x=>x.id).map(x=>x.id));
       const toDelete = (dbImgs||[]).map(r=>r.id).filter(id=>!keepIds.has(id));
       if(toDelete.length){
         const delUrls = (dbImgs||[]).filter(r=>toDelete.includes(r.id)).map(r=>r.image_url).filter(Boolean);
         if(delUrls.length) await r2Delete({ urls: delUrls });
-        await supabase.from('images').delete().in('id', toDelete);
+        await adminSupabase.from('images').delete().in('id', toDelete);
       }
 
       // 갤러리: INSERT -> 업로드 -> URL 업데이트
       for(const it of galleryItems){
         if(!it.file) continue;
 
-        const { data: ins, error: insErr } = await supabase
+        const { data: ins, error: insErr } = await adminSupabase
           .from('images')
           .insert([{ work_id: workId, image_url: null, images_order_index: null }])
           .select('id, seq').single();
@@ -529,7 +529,7 @@ if (window.__ADMIN_INIT__) {
         const url = await uploadToR2(it.file, { workId, slug, kind:'gallery', seq: ins.seq });
         uploadedUrls.push(url);
 
-        const { error: upErr } = await supabase.from('images').update({ image_url: url }).eq('id', ins.id);
+        const { error: upErr } = await adminSupabase.from('images').update({ image_url: url }).eq('id', ins.id);
         if(upErr) throw upErr;
 
         it.id = ins.id; it.url = url; delete it.file;
@@ -538,7 +538,7 @@ if (window.__ADMIN_INIT__) {
       // 최종 순서 == 화면 순서
       const orderArr = galleryItems.filter(x=>x.id).map((x,i)=>({ id:x.id, idx:i+1 }));
       if(orderArr.length){
-        const { error } = await supabase.rpc('reorder_images', { p_work_id: workId, arr: orderArr });
+        const { error } = await adminSupabase.rpc('reorder_images', { p_work_id: workId, arr: orderArr });
         if(error) throw error;
       }
 
@@ -551,8 +551,8 @@ if (window.__ADMIN_INIT__) {
       try {
         if(uploadedUrls.length) await r2Delete({ urls: uploadedUrls });
         if(createdWorkId){
-          await supabase.from('images').delete().eq('work_id', createdWorkId);
-          await supabase.from('works').delete().eq('id', createdWorkId);
+          await adminSupabase.from('images').delete().eq('work_id', createdWorkId);
+          await adminSupabase.from('works').delete().eq('id', createdWorkId);
         }
       } catch(rollbackErr){ console.warn('롤백 중 오류', rollbackErr); }
       Swal.fire({ icon:'error', title:'저장 실패', text: e.message||'네트워크 오류' });

@@ -1,6 +1,6 @@
 const SUPABASE_URL = "https://feprvneoartflrnmefxz.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_LW3f112nFPSSUUNvrXl19A__y73y2DE";
-const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const loginSupabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 document.getElementById('login-form').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -9,7 +9,7 @@ document.getElementById('login-form').addEventListener('submit', async (e) => {
   const password = document.getElementById('password').value;
 
   try {
-    const { data, error } = await supabase.auth.signInWithPassword({
+    const { data, error } = await loginSupabase.auth.signInWithPassword({
       email,
       password,
     });
