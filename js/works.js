@@ -1,7 +1,7 @@
 // Supabase 연결
 const supabaseUrl = 'https://feprvneoartflrnmefxz.supabase.co';
 const supabaseKey = 'sb_publishable_LW3f112nFPSSUUNvrXl19A__y73y2DE';
-const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
+const worksSupabase = window.supabase.createClient(supabaseUrl, supabaseKey);
 
 /* -----------------------
  * 유틸
@@ -60,7 +60,7 @@ window.addEventListener('resize', () => {
  * 데이터 로드 & 렌더
  * ---------------------*/
 async function loadWorks() {
-  const { data, error } = await supabase
+  const { data, error } = await worksSupabase
     .from('works')
     .select('*')
     .order('works_order_index', { ascending: true });

@@ -1,9 +1,33 @@
-const supabase = window.supabase.createClient(
+const detailSupabase = window.supabase.createClient(
   'https://feprvneoartflrnmefxz.supabase.co',
   'sb_publishable_LW3f112nFPSSUUNvrXl19A__y73y2DE'
 );
 
-const workId = new URLSearchParams(window.location.search).get('id');
+const workId = resolveWorkId();
+
+function resolveWorkId() {
+  const params = new URLSearchParams(window.location.search);
+  const queryId = params.get('id');
+  if (queryId && queryId.trim()) {
+    return queryId.trim();
+  }
+
+  const cleanedPath = window.location.pathname.replace(/\/+/g, '/').replace(/\/+$/, '');
+  const segments = cleanedPath.split('/').filter(Boolean);
+  if (!segments.length) return null;
+  const last = segments[segments.length - 1];
+
+  if (/^\d+$/.test(last)) {
+    return String(parseInt(last, 10));
+  }
+
+  const slugMatch = last.match(/^0*(\d+)/);
+  if (slugMatch && slugMatch[1]) {
+    return String(parseInt(slugMatch[1], 10));
+  }
+
+  return null;
+}
 
 let images = [];
 let currentIndex = 1;      // ★ 시작을 1로(왼쪽엔 마지막 클론, 오른쪽엔 첫 클론)
@@ -29,8 +53,14 @@ function getCurrentTranslateX(el) {
 const $ = (s) => document.querySelector(s);
 
 async function loadWorkAndImages() {
+  if (!workId) {
+    console.error('상세 페이지 id 파라미터가 비어 있습니다.');
+    $('#gallery').textContent = '프로젝트 정보를 찾을 수 없습니다.';
+    return;
+  }
+
   // 1) work 메타
-  const { data: work, error: workError } = await supabase
+  const { data: work, error: workError } = await detailSupabase
     .from('works').select('*').eq('id', workId).single();
   if (workError || !work) {
     console.error('프로젝트 로드 실패', workError);
@@ -42,7 +72,7 @@ async function loadWorkAndImages() {
   $('#work-since').textContent = work.since || '';
 
   // 2) 이미지 목록
-  const { data: imgs, error: imgError } = await supabase
+  const { data: imgs, error: imgError } = await detailSupabase
     .from('images')
     .select('*')
     .eq('work_id', workId)
