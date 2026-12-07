@@ -11,12 +11,31 @@ if (window.__ADMIN_INIT__) {
     'sb_publishable_LW3f112nFPSSUUNvrXl19A__y73y2DE'
   );
 
+  async function fetchAdminApi(url, options = {}) {
+    const { data: { session }, error } = await adminSupabase.auth.getSession();
+    if (error || !session?.access_token) {
+      location.href = 'login.html';
+      throw new Error('Login required');
+    }
+
+    const headers = new Headers(options.headers || {});
+    headers.set('Authorization', `Bearer ${session.access_token}`);
+
+    const response = await fetch(url, { ...options, headers });
+    if (response.status === 401 || response.status === 403) {
+      await adminSupabase.auth.signOut();
+      location.href = 'login.html';
+      throw new Error('Session expired');
+    }
+    return response;
+  }
+
   // ===== 배포 큐 (Cloudflare Pages Functions 프록시 호출) =====
   // 클라이언트에 Hook URL 노출 금지! /deploy 로만 POST
   let __deployTimer = null;
   async function __triggerDeploy(reason = 'update') {
     try {
-      const res = await fetch('/deploy', { method: 'POST', credentials: 'include' });
+      const res = await fetchAdminApi('/deploy', { method: 'POST', credentials: 'include' });
       if (!res.ok) throw new Error('deploy queue failed');
       console.log('[deploy] queued:', reason);
       // toast('배포 요청 전송됨', 'success');
@@ -100,7 +119,7 @@ if (window.__ADMIN_INIT__) {
     fd.append('kind', kind);
     if (kind==='gallery' && seq!=null) fd.append('seq', String(seq));
 
-    const res = await fetch('/r2-upload', { method:'POST', body: fd, credentials: 'include' });
+    const res = await fetchAdminApi('/r2-upload', { method:'POST', body: fd, credentials: 'include' });
     const json = await res.json();
     if(!res.ok) throw new Error(json.error || '업로드 실패');
     return json.url;
@@ -109,7 +128,7 @@ if (window.__ADMIN_INIT__) {
   async function r2Delete({ urls=[], paths=[] }={}){
     try{
       if(!urls.length && !paths.length) return;
-      const res = await fetch('/r2-delete', {
+      const res = await fetchAdminApi('/r2-delete', {
         method:'POST',
         headers:{ 'Content-Type':'application/json' },
         body: JSON.stringify({ urls, paths }),

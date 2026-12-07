@@ -1,8 +1,13 @@
 // FormData(file, workId, slug, kind='cover'|'gallery', seq?) -> 업로드 후 퍼블릭 URL
+import { requireAuthenticatedUser } from '../lib/pages-auth.mjs';
+
 export const onRequest = async ({ request, env }) => {
   const origin = request.headers.get('Origin') || '';
   if (request.method === 'OPTIONS') return cors(new Response(null, { status: 204 }), origin);
   if (request.method !== 'POST')   return cors(json({ error: 'POST only' }, 405), origin);
+
+  const authError = await requireAuthenticatedUser(request, env);
+  if (authError) return cors(authError, origin);
 
   try {
     const form = await request.formData();
@@ -37,9 +42,10 @@ export const onRequest = async ({ request, env }) => {
 };
 
 function json(obj, status=200){ return new Response(JSON.stringify(obj), { status, headers:{'Content-Type':'application/json'} }); }
-function cors(res, origin){ const h=new Headers(res.headers); if(origin) h.set('Access-Control-Allow-Origin', origin);
+function cors(res, origin){ const h=new Headers(res.headers); if(isAllowedOrigin(origin)) h.set('Access-Control-Allow-Origin', origin);
   h.set('Vary','Origin'); h.set('Access-Control-Allow-Methods','POST, OPTIONS'); h.set('Access-Control-Allow-Headers','Content-Type, Authorization');
   return new Response(res.body, { status:res.status, headers:h }); }
+function isAllowedOrigin(origin){ return origin === 'https://www.planearth.co.kr' || origin === 'https://planearth.co.kr'; }
 function extFromFile(file){
   const n=(file.name||'').toLowerCase();
   const m=n.match(/\.(jpg|jpeg|png|webp|gif|avif)$/i);
